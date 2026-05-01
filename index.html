@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>نظام الحضور</title>
+  <style>
+    body { font-family: Arial; background:#111; color:#fff; text-align:center; }
+    input, button { padding:10px; margin:5px; border-radius:6px; border:none; }
+    button { background:#4CAF50; color:white; cursor:pointer; }
+    .box { margin:20px auto; width:300px; padding:20px; background:#222; border-radius:10px; }
+    .record-item { background:#333; margin:5px; padding:10px; border-radius:6px; }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>تسجيل حضور</h2>
+  <input id="present-name" placeholder="اسمك">
+  <button onclick="submitPresent()">تسجيل</button>
+  <div id="present-error" style="display:none;color:red">اكتب اسمك</div>
+</div>
+
+<div class="box">
+  <h2>تسجيل غياب</h2>
+  <input id="absent-name" placeholder="اسمك">
+  <input id="absent-reason" placeholder="السبب">
+  <button onclick="submitAbsent()">تسجيل</button>
+  <div id="absent-error" style="display:none;color:red">اكمل البيانات</div>
+</div>
+
+<div class="box">
+  <h2>لوحة المشرف</h2>
+  <p>حضور: <span id="cnt-p">0</span></p>
+  <div id="list-p"></div>
+
+  <p>غياب: <span id="cnt-a">0</span></p>
+  <div id="list-a"></div>
+
+  <button onclick="doReset()" style="background:red">حذف الكل</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDR30IfIg74JkfdLQEtNR7K_cdDPK4xcK0",
+  authDomain: "attendance-4c4d6.firebaseapp.com",
+  databaseURL: "https://attendance-4c4d6-default-rtdb.firebaseio.com",
+  projectId: "attendance-4c4d6",
+  storageBucket: "attendance-4c4d6.firebasestorage.app",
+  messagingSenderId: "22511031768",
+  appId: "1:22511031768:web:c016c05599010368968ead"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+function submitPresent() {
+  var name = document.getElementById('present-name').value.trim();
+  var err = document.getElementById('present-error');
+
+  if (!name) { err.style.display = 'block'; return; }
+  err.style.display = 'none';
+
+  db.ref("present").push({
+    name: name,
+    time: new Date().toLocaleString('ar')
+  });
+
+  document.getElementById('present-name').value = '';
+}
+
+function submitAbsent() {
+  var name = document.getElementById('absent-name').value.trim();
+  var reason = document.getElementById('absent-reason').value.trim();
+  var err = document.getElementById('absent-error');
+
+  if (!name || !reason) { err.style.display = 'block'; return; }
+  err.style.display = 'none';
+
+  db.ref("absent").push({
+    name: name,
+    reason: reason,
+    time: new Date().toLocaleString('ar')
+  });
+
+  document.getElementById('absent-name').value = '';
+  document.getElementById('absent-reason').value = '';
+}
+
+function renderDashboard() {
+  db.ref("present").on("value", (snapshot) => {
+    let data = snapshot.val() || {};
+    let arr = Object.values(data);
+
+    document.getElementById('cnt-p').textContent = arr.length;
+
+    let html = arr.map(x => `
+      <div class="record-item">
+        <div>${x.name}</div>
+        <div>${x.time}</div>
+      </div>
+    `).join("");
+
+    document.getElementById('list-p').innerHTML = html;
+  });
+
+  db.ref("absent").on("value", (snapshot) => {
+    let data = snapshot.val() || {};
+    let arr = Object.values(data);
+
+    document.getElementById('cnt-a').textContent = arr.length;
+
+    let html = arr.map(x => `
+      <div class="record-item">
+        <div>${x.name}</div>
+        <div>${x.reason}</div>
+        <div>${x.time}</div>
+      </div>
+    `).join("");
+
+    document.getElementById('list-a').innerHTML = html;
+  });
+}
+
+function doReset() {
+  db.ref("present").remove();
+  db.ref("absent").remove();
+}
+
+renderDashboard();
+</script>
+
+</body>
+</html>
